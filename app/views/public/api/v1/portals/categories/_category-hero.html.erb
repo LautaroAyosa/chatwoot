@@ -6,8 +6,20 @@
     >
       <%= I18n.t('public_portal.common.home') %>
     </a>
-    <span class="w-4 h-4 [&>svg]:w-3 [&>svg]:h-3 flex items-center justify-center text-xs text-slate-500 dark:text-slate-300"><%= render partial: 'icons/chevron-right' %></span>
-    <span class="text-sm text-slate-800 dark:text-slate-100 font-semibold"><%= category.name %></span>
+    <% breadcrumbs = category_breadcrumbs(category) %>
+    <% breadcrumbs.each_with_index do |breadcrumb_category, index| %>
+      <span class="w-4 h-4 [&>svg]:w-3 [&>svg]:h-3 flex items-center justify-center text-xs text-slate-500 dark:text-slate-300"><%= render partial: 'icons/chevron-right' %></span>
+      <% if index == breadcrumbs.size - 1 %>
+        <span class="text-sm text-slate-800 dark:text-slate-100 font-semibold"><%= breadcrumb_category.name %></span>
+      <% else %>
+        <a
+          class="text-slate-500 dark:text-slate-200 text-sm gap-1 <%= @is_plain_layout_enabled && 'hover:underline' %> hover:cursor-pointer leading-8 font-semibold"
+          href="<%= generate_category_link(portal_slug: portal.slug, category_locale: breadcrumb_category.locale, category_slug: breadcrumb_category.slug, theme: @theme_from_params, is_plain_layout_enabled: @is_plain_layout_enabled) %>"
+        >
+          <%= breadcrumb_category.name %>
+        </a>
+      <% end %>
+    <% end %>
   </div>
   <div class="flex justify-start flex-col items-start w-full gap-2">
     <div class="flex flex-col gap-2">
@@ -24,7 +36,7 @@
     <div class="flex flex-row items-center gap-1">
       <%= render "public/api/v1/portals/authors", category: category, show_expanded: true %>
       <span class="text-slate-600 dark:text-slate-400">•</span>
-      <span class="flex items-center text-base text-slate-600 dark:text-slate-400 font-medium"><%= render 'public/api/v1/portals/article_count', article_count: category.articles.published.size %></span>
+      <span class="flex items-center text-base text-slate-600 dark:text-slate-400 font-medium"><%= render 'public/api/v1/portals/article_count', article_count: category_article_count(category) %></span>
     </div>
   </div>
 </div>

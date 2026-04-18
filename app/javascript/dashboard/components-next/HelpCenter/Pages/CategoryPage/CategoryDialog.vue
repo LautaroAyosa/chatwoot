@@ -29,6 +29,10 @@ const props = defineProps({
     type: String,
     default: '',
   },
+  categories: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const emit = defineEmits(['close']);
@@ -38,8 +42,9 @@ const { t } = useI18n();
 const route = useRoute();
 
 const handleCategory = async formData => {
-  const { id, name, slug, icon, description, locale } = formData;
-  const categoryData = { name, icon, slug, description };
+  const { id, name, slug, icon, description, locale, parent_category_id } =
+    formData;
+  const categoryData = { name, icon, slug, description, parent_category_id };
 
   if (props.mode === 'create') {
     categoryData.locale = locale;
@@ -102,6 +107,7 @@ const handleCategory = async formData => {
     <CategoryForm
       :mode="mode"
       :selected-category="selectedCategory"
+      :categories="categories"
       :active-locale-code="activeLocaleCode"
       :portal-name="portalName"
       :active-locale-name="activeLocaleName"

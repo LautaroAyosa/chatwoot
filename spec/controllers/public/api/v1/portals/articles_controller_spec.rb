@@ -128,6 +128,23 @@ RSpec.describe 'Public Articles API', type: :request do
       expect(article.reload.views).to eq 0 # View count should not increment on show
     end
 
+    it 'renders the full category breadcrumb for nested article categories' do
+      parent_category = create(:category, name: 'Bambu Lab', slug: 'bambu-lab', locale: 'en', portal: portal, account: account)
+      child_category = create(:category, name: 'A1 Troubleshooting', slug: 'a1-troubleshooting', locale: 'en',
+                                         portal: portal, account: account, parent_category: parent_category)
+      nested_article = create(:article, title: 'Heatbed not heating', category: child_category, portal: portal,
+                                        account: account, author: agent, status: :published)
+
+      get "/hc/#{portal.slug}/articles/#{nested_article.slug}"
+
+      expect(response).to have_http_status(:success)
+      expect(response.body).to include(parent_category.name)
+      expect(response.body).to include(child_category.name)
+      expect(response.body).to include(nested_article.title)
+      expect(response.body.index(parent_category.name)).to be < response.body.index(child_category.name)
+      expect(response.body.index(child_category.name)).to be < response.body.index(nested_article.title)
+    end
+
     it 'does not increment the view count if the article is not published' do
       draft_article = create(:article, category: category, status: :draft, portal: portal, account_id: account.id, author_id: agent.id, views: 0)
       get "/hc/#{portal.slug}/articles/#{draft_article.slug}"

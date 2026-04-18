@@ -25,12 +25,19 @@
 <% end %>
 <section class="max-w-5xl w-full mx-auto px-4 md:px-8 py-6 flex flex-col items-center justify-center flex-grow">
   <div class="w-full flex flex-col gap-6 flex-grow">
-    <% if @category.articles.published.size == 0 %>
+    <% if @sub_categories.empty? && @articles.empty? %>
     <div class="h-full flex items-center justify-center bg-slate-50 dark:bg-slate-800 rounded-xl py-6">
       <p class="text-sm text-slate-500"><%= I18n.t('public_portal.common.no_articles') %></p>
     </div>
     <% else %>
-    <% @category.articles.published.order(:position).each do |article| %>
+    <% if @sub_categories.any? %>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-6">
+        <% @sub_categories.each do |sub_category| %>
+          <%= render "public/api/v1/portals/category-block", category: sub_category, portal: @portal %>
+        <% end %>
+      </div>
+    <% end %>
+    <% @articles.each do |article| %>
     <div id="<%= !@is_plain_layout_enabled ? 'category-block' : '' %>" class="<%= !@is_plain_layout_enabled ? 'border border-solid border-slate-100 dark:border-slate-800 rounded-lg' : 'group' %>">
       <a
         class="<%= !@is_plain_layout_enabled ? 'p-4' : 'px-0 py-1' %> text-slate-800 dark:text-slate-50 flex justify-between content-center hover:cursor-pointer"

@@ -636,6 +636,11 @@
             "ERROR": "Slug is required",
             "HELP_TEXT": "app.chatwoot.com/hc/{portalSlug}/{localeCode}/categories/{categorySlug}"
           },
+          "PARENT_CATEGORY": {
+            "LABEL": "Parent category",
+            "NO_PARENT": "No parent category",
+            "HELP_TEXT": "Use this to nest the category under another category in the same locale."
+          },
           "DESCRIPTION": {
             "LABEL": "Description",
             "PLACEHOLDER": "Give a short description about the category.",

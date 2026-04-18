@@ -6,6 +6,7 @@ class Public::Api::V1::PortalsController < Public::Api::V1::Portals::BaseControl
   layout 'portal'
 
   def show
+    @categories = helpers.public_root_categories(@portal, @locale)
     @og_image_url = helpers.set_og_image_url('', @portal.header_text)
   end
 

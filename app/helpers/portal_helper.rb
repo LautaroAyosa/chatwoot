@@ -90,6 +90,33 @@ module PortalHelper
     ChatwootMarkdownRenderer.new(content).render_markdown_to_plain_text
   end
 
+  def public_root_categories(portal, locale)
+    categories = portal.categories
+    categories = categories.search_by_locale(locale) if locale.present?
+
+    categories.root_categories.ordered.select(&:has_published_content_in_tree?)
+  end
+
+  def public_sub_categories(category)
+    category.sub_categories.ordered.select(&:has_published_content_in_tree?)
+  end
+
+  def category_breadcrumbs(category)
+    category.ancestor_categories + [category]
+  end
+
+  def category_article_count(category)
+    category.descendant_published_articles_count
+  end
+
+  def category_direct_articles(category)
+    category.articles.published.order(position: :asc)
+  end
+
+  def category_preview_articles(category)
+    category_direct_articles(category).take(5)
+  end
+
   def thumbnail_bg_color(username)
     colors = ['#6D95BA', '#A4C3C3', '#E19191']
     return colors.sample if username.blank?

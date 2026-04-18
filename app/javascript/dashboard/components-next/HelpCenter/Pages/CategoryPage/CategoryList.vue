@@ -1,7 +1,7 @@
 <script setup>
-import { computed, ref, watch } from 'vue';
-import Draggable from 'vuedraggable';
+import { computed } from 'vue';
 import CategoryCard from 'dashboard/components-next/HelpCenter/CategoryCard/CategoryCard.vue';
+import { flattenCategoryTree } from 'dashboard/helper/categoryHierarchyHelper';
 
 const props = defineProps({
   categories: {
@@ -10,13 +10,9 @@ const props = defineProps({
   },
 });
 
-const emit = defineEmits(['click', 'action', 'reorder']);
+const emit = defineEmits(['click', 'action']);
 
-const localCategories = ref(props.categories);
-
-const dragEnabled = computed(() => {
-  return localCategories.value?.length > 1;
-});
+const categoryTreeItems = computed(() => flattenCategoryTree(props.categories));
 
 const handleClick = slug => {
   emit('click', slug);
@@ -26,56 +22,34 @@ const handleAction = ({ action, value, id }, category) => {
   emit('action', { action, value, id, category });
 };
 
-const onDragEnd = () => {
-  // Collect and sort existing positions, falling back to index+1 for null/0 values
-  const sortedPositions = localCategories.value
-    .map((category, index) => category.position || index + 1)
-    .sort((a, b) => a - b);
-
-  const reorderedGroup = localCategories.value.reduce(
-    (obj, category, index) => {
-      obj[category.id] = sortedPositions[index];
-      return obj;
-    },
-    {}
+const getArticlesCount = category => {
+  return (
+    category.meta?.descendant_articles_count ||
+    category.meta?.articles_count ||
+    0
   );
-
-  emit('reorder', reorderedGroup);
 };
-
-watch(
-  () => props.categories,
-  newCategories => {
-    localCategories.value = newCategories;
-  },
-  { deep: true }
-);
 </script>
 
 <template>
-  <Draggable
-    v-model="localCategories"
-    :disabled="!dragEnabled"
-    item-key="id"
-    tag="ul"
-    role="list"
-    class="grid w-full h-full grid-cols-1 gap-4 md:grid-cols-2"
-    @end="onDragEnd"
-  >
-    <template #item="{ element }">
-      <li class="list-none">
-        <CategoryCard
-          :id="element.id"
-          :title="element.name"
-          :icon="element.icon"
-          :description="element.description"
-          :articles-count="element.meta?.articles_count || 0"
-          :slug="element.slug"
-          :class="{ 'cursor-grab': dragEnabled }"
-          @click="handleClick(element.slug)"
-          @action="handleAction($event, element)"
-        />
-      </li>
-    </template>
-  </Draggable>
+  <ul role="tree" class="flex flex-col w-full h-full gap-4">
+    <li
+      v-for="element in categoryTreeItems"
+      :key="element.id"
+      role="treeitem"
+      class="list-none"
+      :style="{ paddingInlineStart: `${element.depth * 24}px` }"
+    >
+      <CategoryCard
+        :id="element.id"
+        :title="element.name"
+        :icon="element.icon"
+        :description="element.description"
+        :articles-count="getArticlesCount(element)"
+        :slug="element.slug"
+        @click="handleClick(element.slug)"
+        @action="handleAction($event, element)"
+      />
+    </li>
+  </ul>
 </template>

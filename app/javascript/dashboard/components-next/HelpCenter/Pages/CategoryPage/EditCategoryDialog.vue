@@ -17,6 +17,10 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  categories: {
+    type: Array,
+    default: () => [],
+  },
 });
 
 const { t } = useI18n();
@@ -52,8 +56,8 @@ const activeLocaleCode = computed(() => activeLocale.value?.code ?? '');
 const onUpdateCategory = async () => {
   if (!categoryFormRef.value) return;
   const { state } = categoryFormRef.value;
-  const { id, name, slug, icon, description } = state;
-  const categoryData = { name, icon, slug, description };
+  const { id, name, slug, icon, description, parent_category_id } = state;
+  const categoryData = { name, icon, slug, description, parent_category_id };
   categoryData.id = id;
 
   try {
@@ -101,6 +105,7 @@ defineExpose({ dialogRef });
       ref="categoryFormRef"
       mode="edit"
       :selected-category="selectedCategory"
+      :categories="categories"
       :active-locale-code="activeLocaleCode"
       :portal-name="route.params.portalSlug"
       :active-locale-name="activeLocaleName"

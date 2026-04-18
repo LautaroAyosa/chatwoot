@@ -9,6 +9,10 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Avatar from 'dashboard/components-next/avatar/Avatar.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import ArticleEditorProperties from 'dashboard/components-next/HelpCenter/Pages/ArticleEditorPage/ArticleEditorProperties.vue';
+import {
+  flattenCategoryTree,
+  getCategoryPathLabel,
+} from 'dashboard/helper/categoryHierarchyHelper';
 
 const props = defineProps({
   article: {
@@ -39,6 +43,7 @@ const currentUser = computed(() =>
 );
 
 const categorySlugFromRoute = computed(() => route.params.categorySlug);
+const categoryTreeItems = computed(() => flattenCategoryTree(categories.value));
 
 const author = computed(() => {
   if (isNewArticle.value) {
@@ -112,21 +117,24 @@ const selectedCategory = computed(() => {
   );
 });
 
+const selectedCategoryLabel = computed(() => {
+  if (!selectedCategory.value) {
+    return t('HELP_CENTER.EDIT_ARTICLE_PAGE.EDIT_ARTICLE.UNCATEGORIZED');
+  }
+
+  return getCategoryPathLabel(selectedCategory.value, categories.value);
+});
+
 const categoryList = computed(() => {
-  return (
-    categories.value
-      .map(({ name, id, icon }) => ({
-        label: name,
-        value: id,
-        emoji: icon,
-        isSelected: isNewArticle.value
-          ? id === (selectedCategoryId.value || selectedCategory.value?.id)
-          : id === props.article?.category?.id,
-        action: 'assignCategory',
-      }))
-      // Sort categories by isSelected
-      .toSorted((a, b) => Number(b.isSelected) - Number(a.isSelected))
-  );
+  return categoryTreeItems.value.map(({ pathLabel, id, icon }) => ({
+    label: pathLabel,
+    value: id,
+    emoji: icon,
+    isSelected: isNewArticle.value
+      ? id === (selectedCategoryId.value || selectedCategory.value?.id)
+      : id === props.article?.category?.id,
+    action: 'assignCategory',
+  }));
 });
 
 const hasCategoryMenuItems = computed(() => {
@@ -211,7 +219,7 @@ onMounted(() => {
       <OnClickOutside @trigger="openCategoryList = false">
         <Button
           :label="
-            selectedCategory?.name ||
+            selectedCategoryLabel ||
             t('HELP_CENTER.EDIT_ARTICLE_PAGE.EDIT_ARTICLE.UNCATEGORIZED')
           "
           :icon="!selectedCategory?.icon ? 'i-lucide-shapes' : ''"
@@ -224,16 +232,15 @@ onMounted(() => {
             v-if="selectedCategory"
             class="text-sm text-n-slate-12 hover:text-n-slate-11"
           >
-            {{
-              `${selectedCategory.icon || ''} ${selectedCategory.name || t('HELP_CENTER.EDIT_ARTICLE_PAGE.EDIT_ARTICLE.UNCATEGORIZED')}`
-            }}
+            {{ `${selectedCategory.icon || ''} ${selectedCategoryLabel}` }}
           </span>
         </Button>
         <DropdownMenu
           v-if="openCategoryList && hasCategoryMenuItems"
           :menu-items="categoryList"
           show-search
-          class="w-48 mt-2 z-[100] overflow-y-auto left-0 top-full max-h-60"
+          label-class="max-w-72"
+          class="w-72 mt-2 z-[100] overflow-y-auto left-0 top-full max-h-60"
           @action="handleArticleAction"
         />
       </OnClickOutside>

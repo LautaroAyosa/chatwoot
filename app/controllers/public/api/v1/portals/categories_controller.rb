@@ -6,10 +6,16 @@ class Public::Api::V1::Portals::CategoriesController < Public::Api::V1::Portals:
   layout 'portal'
 
   def index
-    @categories = @portal.categories.order(position: :asc)
+    @categories = if request.format.html?
+                    helpers.public_root_categories(@portal, params[:locale])
+                  else
+                    @portal.categories.order(position: :asc)
+                  end
   end
 
   def show
+    @sub_categories = helpers.public_sub_categories(@category)
+    @articles = helpers.category_direct_articles(@category)
     @og_image_url = helpers.set_og_image_url(@portal.name, @category.name)
   end
 

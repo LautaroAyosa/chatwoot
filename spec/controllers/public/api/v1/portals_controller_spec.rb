@@ -25,6 +25,25 @@ RSpec.describe Public::Api::V1::PortalsController, type: :request do
       expect(response).to have_http_status(:success)
     end
 
+    it 'shows root categories without duplicating child categories as root cards' do
+      parent_category = create(:category, name: 'Bambu Lab', slug: 'bambu-lab', locale: 'en', portal: portal, account: account)
+      child_category = create(:category, name: 'A1 Troubleshooting', slug: 'a1-troubleshooting', locale: 'en',
+                                         portal: portal, account: account, parent_category: parent_category)
+      create(:article, title: 'Heatbed not heating', category: child_category, portal: portal, account: account, author: agent,
+                       status: :published)
+
+      get "/hc/#{portal.slug}/en"
+
+      expect(response).to have_http_status(:success)
+
+      document = Nokogiri::HTML(response.body)
+      category_headings = document.css('h3#category-name a').map { |node| node.text.strip }
+
+      expect(category_headings).to include('Bambu Lab')
+      expect(category_headings).not_to include('A1 Troubleshooting')
+      expect(response.body).to include('A1 Troubleshooting')
+    end
+
     it 'Throws unauthorised error for unknown domain' do
       portal.update(custom_domain: 'www.something.com')
 

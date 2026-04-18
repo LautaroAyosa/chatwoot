@@ -73,7 +73,10 @@ async function deleteCategory(category) {
     });
 
     useTrack(PORTALS_EVENTS.DELETE_CATEGORY, {
-      hasArticles: category?.meta?.articles_count > 0,
+      hasArticles:
+        (category?.meta?.descendant_articles_count ||
+          category?.meta?.articles_count ||
+          0) > 0,
     });
 
     useAlert(
@@ -96,17 +99,6 @@ const handleAction = ({ action, id, category: categoryData }) => {
   }
   if (action === 'delete') {
     deleteCategory(categoryData);
-  }
-};
-
-const reorderCategories = async reorderedGroup => {
-  try {
-    await store.dispatch('categories/reorder', {
-      portalSlug: route.params.portalSlug,
-      reorderedGroup,
-    });
-  } catch {
-    useAlert(t('HELP_CENTER.REORDER_CATEGORY.API.ERROR_MESSAGE'));
   }
 };
 </script>
@@ -133,7 +125,6 @@ const reorderCategories = async reorderedGroup => {
         :categories="categories"
         @click="openCategoryArticles"
         @action="handleAction"
-        @reorder="reorderCategories"
       />
       <CategoryEmptyState
         v-else
@@ -146,6 +137,7 @@ const reorderCategories = async reorderedGroup => {
       ref="editCategoryDialog"
       :allowed-locales="allowedLocales"
       :selected-category="selectedCategory"
+      :categories="categories"
     />
   </HelpCenterLayout>
 </template>

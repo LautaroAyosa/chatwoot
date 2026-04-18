@@ -9,6 +9,10 @@ import {
   CATEGORY_ALL,
   ARTICLE_TABS_OPTIONS,
 } from 'dashboard/helper/portalHelper';
+import {
+  flattenCategoryTree,
+  getCategoryPathLabel,
+} from 'dashboard/helper/categoryHierarchyHelper';
 
 import TabBar from 'dashboard/components-next/tabbar/TabBar.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
@@ -42,6 +46,7 @@ const { updateUISettings } = useUISettings();
 
 const isCategoryMenuOpen = ref(false);
 const isLocaleMenuOpen = ref(false);
+const categoryTreeItems = computed(() => flattenCategoryTree(props.categories));
 
 const countKey = tab => {
   if (tab.value === 'all') {
@@ -69,8 +74,11 @@ const activeCategoryName = computed(() => {
   );
 
   if (activeCategory) {
-    const { icon, name } = activeCategory;
-    return `${icon} ${name}`;
+    const { icon } = activeCategory;
+    return `${icon || ''} ${getCategoryPathLabel(
+      activeCategory,
+      props.categories
+    )}`.trim();
   }
 
   return t('HELP_CENTER.ARTICLES_PAGE.ARTICLES_HEADER.CATEGORY.ALL');
@@ -89,8 +97,8 @@ const categoryMenuItems = computed(() => {
     action: 'filter',
   };
 
-  const categoryItems = props.categories.map(category => ({
-    label: category.name,
+  const categoryItems = categoryTreeItems.value.map(category => ({
+    label: category.pathLabel,
     value: category.slug,
     action: 'filter',
     emoji: category.icon,
@@ -180,7 +188,8 @@ const handleTabChange = value => {
               v-if="isCategoryMenuOpen"
               :menu-items="categoryMenuItems"
               show-search
-              class="left-0 w-48 mt-2 overflow-y-auto xl:right-0 top-full max-h-60"
+              label-class="max-w-72"
+              class="left-0 w-72 mt-2 overflow-y-auto xl:right-0 top-full max-h-60"
               @action="handleCategoryAction"
             />
           </OnClickOutside>

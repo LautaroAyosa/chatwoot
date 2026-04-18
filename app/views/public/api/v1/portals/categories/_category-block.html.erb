@@ -16,16 +16,31 @@
     </a>
     </h3>
     <span class="text-slate-500">
-      <%= render 'public/api/v1/portals/article_count', article_count: category.articles.published.order(position: :asc).size %>
+      <%= render 'public/api/v1/portals/article_count', article_count: category_article_count(category) %>
     </span>
   </div>
   <div class="flex-grow w-full py-4 mt-2">
-    <% if category.articles.published.size == 0 %>
+    <% preview_articles = category_preview_articles(category) %>
+    <% preview_sub_categories = public_sub_categories(category).take(5) %>
+    <% if preview_articles.empty? && preview_sub_categories.empty? %>
       <div class="flex items-center justify-center h-full mb-4 bg-slate-50 dark:bg-slate-800 rounded-xl">
         <p class="text-sm text-slate-500"><%= I18n.t('public_portal.common.no_articles') %></p>
       </div>
     <% else %>
-      <% category.articles.published.order(position: :asc).take(5).each do |article| %>
+      <% preview_sub_categories.each do |sub_category| %>
+        <div class="flex content-center justify-between h-8 my-1">
+          <a
+            class="font-medium leading-8 text-slate-800 dark:text-slate-50 hover:underline"
+            href="<%= generate_category_link(category_link_params.merge(category_locale: sub_category.locale, category_slug: sub_category.slug)) %>"
+          >
+            <%= sub_category.name %>
+          </a>
+          <span class="flex items-center">
+            <%= render partial: 'icons/chevron-right' %>
+          </span>
+        </div>
+      <% end %>
+      <% preview_articles.each do |article| %>
         <div class="flex content-center justify-between h-8 my-1">
           <a
             class="leading-8 text-slate-800 dark:text-slate-50 hover:underline"

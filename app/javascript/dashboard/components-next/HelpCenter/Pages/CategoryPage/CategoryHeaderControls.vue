@@ -9,6 +9,7 @@ import Button from 'dashboard/components-next/button/Button.vue';
 import Breadcrumb from 'dashboard/components-next/breadcrumb/Breadcrumb.vue';
 import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
 import CategoryDialog from 'dashboard/components-next/HelpCenter/Pages/CategoryPage/CategoryDialog.vue';
+import { getCategoryPathLabel } from 'dashboard/helper/categoryHierarchyHelper';
 
 const props = defineProps({
   categories: {
@@ -73,11 +74,14 @@ const selectedCategory = computed(() =>
 );
 
 const selectedCategoryName = computed(() => {
-  return selectedCategory.value?.name;
+  return getCategoryPathLabel(selectedCategory.value, props.categories);
 });
 
 const selectedCategoryCount = computed(
-  () => selectedCategory.value?.meta?.articles_count || 0
+  () =>
+    selectedCategory.value?.meta?.descendant_articles_count ||
+    selectedCategory.value?.meta?.articles_count ||
+    0
 );
 
 const selectedCategoryEmoji = computed(() => {
@@ -172,6 +176,7 @@ const handleBreadcrumbClick = () => {
         <CategoryDialog
           v-if="isCreateCategoryDialogOpen"
           mode="create"
+          :categories="categories"
           :portal-name="currentPortalName"
           :active-locale-name="activeLocaleName"
           :active-locale-code="activeLocaleCode"
@@ -190,6 +195,7 @@ const handleBreadcrumbClick = () => {
         <CategoryDialog
           v-if="isEditCategoryDialogOpen"
           :selected-category="selectedCategory"
+          :categories="categories"
           :portal-name="currentPortalName"
           :active-locale-name="activeLocaleName"
           :active-locale-code="activeLocaleCode"

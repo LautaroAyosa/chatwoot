@@ -5,15 +5,15 @@ RSpec.describe 'Api::V1::Accounts::Categories', type: :request do
   let(:agent) { create(:user, account: account, role: :agent) }
   let(:admin) { create(:user, account: account, role: :administrator) }
   let!(:portal) { create(:portal, name: 'test_portal', account_id: account.id, config: { allowed_locales: %w[en es] }) }
-  let!(:category) { create(:category, name: 'category', portal: portal, account_id: account.id, slug: 'category_slug', position: 1) }
+  let!(:category) { create(:category, name: 'category', portal: portal, account_id: account.id, locale: 'es', slug: 'category_slug', position: 1) }
   let!(:category_to_associate) do
-    create(:category, name: 'associated category', portal: portal, account_id: account.id, slug: 'associated_category_slug', position: 2)
+    create(:category, name: 'associated category', portal: portal, account_id: account.id, locale: 'es', slug: 'associated_category_slug', position: 2)
   end
   let!(:related_category_1) do
-    create(:category, name: 'related category 1', portal: portal, account_id: account.id, slug: 'category_slug_1', position: 3)
+    create(:category, name: 'related category 1', portal: portal, account_id: account.id, locale: 'es', slug: 'category_slug_1', position: 3)
   end
   let!(:related_category_2) do
-    create(:category, name: 'related category 2', portal: portal, account_id: account.id, slug: 'category_slug_2', position: 4)
+    create(:category, name: 'related category 2', portal: portal, account_id: account.id, locale: 'es', slug: 'category_slug_2', position: 4)
   end
 
   describe 'POST /api/v1/accounts/{account.id}/portals/{portal.slug}/categories' do
@@ -65,10 +65,26 @@ RSpec.describe 'Api::V1::Accounts::Categories', type: :request do
 
         expect(json_response['payload']['related_categories'][0]['id']).to eql(related_category_1.id)
         expect(json_response['payload']['related_categories'][1]['id']).to eql(related_category_2.id)
+        expect(json_response['payload']['parent_category_id']).to eql(category.id)
+        expect(json_response['payload']['children_count']).to eq(0)
+        expect(json_response['payload']['meta']['descendant_articles_count']).to eq(0)
         expect(json_response['payload']['parent_category']['id']).to eql(category.id)
         expect(json_response['payload']['root_category']['id']).to eql(category_to_associate.id)
         expect(category.reload.sub_category_ids).to eql([Category.last.id])
         expect(category_to_associate.reload.associated_category_ids).to eql([Category.last.id])
+      end
+
+      it 'returns unprocessable entity when parent category has another locale' do
+        english_parent = create(:category, name: 'english parent', portal: portal, account_id: account.id, locale: 'en',
+                                          slug: 'english_parent')
+        category_params[:category][:parent_category_id] = english_parent.id
+
+        post "/api/v1/accounts/#{account.id}/portals/#{portal.slug}/categories",
+             params: category_params,
+             headers: admin.create_new_auth_token
+
+        expect(response).to have_http_status(:unprocessable_entity)
+        expect(response.parsed_body['message']).to include('Parent category must use the same locale')
       end
 
       it 'creates multiple sub_categories under one parent_category' do
@@ -290,7 +306,7 @@ RSpec.describe 'Api::V1::Accounts::Categories', type: :request do
       it 'get all categories in portal' do
         category_count = Category.all.count
 
-        category2 = create(:category, name: 'test_category_2', portal: portal, locale: 'es', slug: 'category_slug_2')
+        category2 = create(:category, name: 'test_category_2', portal: portal, locale: 'es', slug: 'category_slug_5')
 
         expect(category2.id).not_to be_nil
 
@@ -299,6 +315,25 @@ RSpec.describe 'Api::V1::Accounts::Categories', type: :request do
         expect(response).to have_http_status(:success)
         json_response = response.parsed_body
         expect(json_response['payload'].count).to be(category_count + 1)
+      end
+
+      it 'serializes hierarchy fields and descendant article counts' do
+        child_category = create(:category, name: 'child category', portal: portal, account_id: account.id, locale: 'es',
+                                          slug: 'child_category', parent_category: category)
+        create(:article, account: account, portal: portal, author: agent, category: child_category, status: :published)
+
+        get "/api/v1/accounts/#{account.id}/portals/#{portal.slug}/categories",
+            params: { locale: 'es' },
+            headers: admin.create_new_auth_token
+
+        expect(response).to have_http_status(:success)
+        json_response = response.parsed_body
+        parent_payload = json_response['payload'].find { |payload| payload['id'] == category.id }
+        child_payload = json_response['payload'].find { |payload| payload['id'] == child_category.id }
+
+        expect(parent_payload['children_count']).to eq(1)
+        expect(parent_payload['meta']['descendant_articles_count']).to eq(1)
+        expect(child_payload['parent_category_id']).to eq(category.id)
       end
     end
   end

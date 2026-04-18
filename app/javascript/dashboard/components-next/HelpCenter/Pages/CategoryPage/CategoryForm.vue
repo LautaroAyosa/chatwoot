@@ -18,6 +18,12 @@ import { convertToCategorySlug } from 'dashboard/helper/commons.js';
 import Input from 'dashboard/components-next/input/Input.vue';
 import TextArea from 'dashboard/components-next/textarea/TextArea.vue';
 import Button from 'dashboard/components-next/button/Button.vue';
+import DropdownMenu from 'dashboard/components-next/dropdown-menu/DropdownMenu.vue';
+import {
+  getCategoryParentId,
+  getCategoryPathLabel,
+  getSelectableParentCategories,
+} from 'dashboard/helper/categoryHierarchyHelper';
 
 const props = defineProps({
   mode: {
@@ -44,6 +50,10 @@ const props = defineProps({
   activeLocaleName: {
     type: String,
     default: '',
+  },
+  categories: {
+    type: Array,
+    default: () => [],
   },
 });
 
@@ -75,9 +85,11 @@ const state = reactive({
   slug: '',
   description: '',
   locale: '',
+  parent_category_id: null,
 });
 
 const isEditMode = computed(() => props.mode === 'edit');
+const isParentCategoryDropdownOpen = ref(false);
 
 const rules = {
   name: { required, minLength: minLength(1) },
@@ -109,6 +121,55 @@ const slugHelpText = computed(() => {
   });
 });
 
+const categoriesInActiveLocale = computed(() => {
+  const locale = state.locale || props.activeLocaleCode;
+  return props.categories.filter(category => category.locale === locale);
+});
+
+const parentCategoryMenuItems = computed(() => {
+  const selectableCategories = getSelectableParentCategories(
+    categoriesInActiveLocale.value,
+    state.id
+  );
+
+  return [
+    {
+      label: t(
+        'HELP_CENTER.CATEGORY_PAGE.CATEGORY_DIALOG.FORM.PARENT_CATEGORY.NO_PARENT'
+      ),
+      value: 'root',
+      action: 'selectParentCategory',
+      isSelected: !state.parent_category_id,
+    },
+    ...selectableCategories.map(category => ({
+      label: category.pathLabel,
+      value: category.id,
+      emoji: category.icon,
+      action: 'selectParentCategory',
+      isSelected: Number(category.id) === Number(state.parent_category_id),
+    })),
+  ];
+});
+
+const selectedParentCategory = computed(() => {
+  return categoriesInActiveLocale.value.find(
+    category => Number(category.id) === Number(state.parent_category_id)
+  );
+});
+
+const parentCategoryLabel = computed(() => {
+  if (!selectedParentCategory.value) {
+    return t(
+      'HELP_CENTER.CATEGORY_PAGE.CATEGORY_DIALOG.FORM.PARENT_CATEGORY.NO_PARENT'
+    );
+  }
+
+  return getCategoryPathLabel(
+    selectedParentCategory.value,
+    categoriesInActiveLocale.value
+  );
+});
+
 const onClickInsertEmoji = emoji => {
   state.icon = emoji;
   isEmojiPickerOpen.value = false;
@@ -125,6 +186,11 @@ const handleCancel = () => {
   emit('cancel');
 };
 
+const handleParentCategoryAction = ({ value }) => {
+  state.parent_category_id = value === 'root' ? null : value;
+  isParentCategoryDropdownOpen.value = false;
+};
+
 watch(
   () => state.name,
   () => {
@@ -138,8 +204,16 @@ watch(
   () => props.selectedCategory,
   newCategory => {
     if (props.mode === 'edit' && newCategory) {
-      const { id, name, icon, slug, description } = newCategory;
-      Object.assign(state, { id, name, icon, slug, description });
+      const { id, name, icon, slug, description, locale } = newCategory;
+      Object.assign(state, {
+        id,
+        name,
+        icon,
+        slug,
+        description,
+        locale,
+        parent_category_id: getCategoryParentId(newCategory),
+      });
     }
   },
   { immediate: true }
@@ -226,6 +300,44 @@ defineExpose({ state, isSubmitDisabled });
         :message-type="slugError ? 'error' : 'info'"
         custom-input-class="!h-10"
       />
+      <div class="flex flex-col gap-1">
+        <label class="mb-0.5 text-sm font-medium text-n-slate-12">
+          {{
+            t(
+              'HELP_CENTER.CATEGORY_PAGE.CATEGORY_DIALOG.FORM.PARENT_CATEGORY.LABEL'
+            )
+          }}
+        </label>
+        <OnClickOutside @trigger="isParentCategoryDropdownOpen = false">
+          <div class="relative">
+            <Button
+              :label="parentCategoryLabel"
+              color="slate"
+              trailing-icon
+              icon="i-lucide-chevron-down"
+              class="justify-between w-full !h-10"
+              @click="
+                isParentCategoryDropdownOpen = !isParentCategoryDropdownOpen
+              "
+            />
+            <DropdownMenu
+              v-if="isParentCategoryDropdownOpen"
+              :menu-items="parentCategoryMenuItems"
+              show-search
+              label-class="max-w-72"
+              class="z-[100] w-full mt-2 overflow-y-auto left-0 top-full max-h-60"
+              @action="handleParentCategoryAction"
+            />
+          </div>
+        </OnClickOutside>
+        <p class="mb-0 text-xs text-n-slate-11">
+          {{
+            t(
+              'HELP_CENTER.CATEGORY_PAGE.CATEGORY_DIALOG.FORM.PARENT_CATEGORY.HELP_TEXT'
+            )
+          }}
+        </p>
+      </div>
       <TextArea
         v-model="state.description"
         :label="
