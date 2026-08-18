@@ -1,9 +1,6 @@
 x-chatwoot-base: &chatwoot-base
-  image: trimetra-chatwoot-production
-  build:
-    context: .
-    dockerfile: docker/Dockerfile
-  environment: &chatwoot-env
+  image: chatwoot/chatwoot:v4.16.2
+  environment:
     RAILS_ENV: production
     NODE_ENV: production
     INSTALLATION_ENV: docker
